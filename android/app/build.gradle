@@ -39,7 +39,7 @@ android {
             if (System.getenv("SSOK_KEYSTORE_FILE")) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
