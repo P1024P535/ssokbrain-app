@@ -568,7 +568,7 @@ function openStage(i){if(!stOpen(curB,curD,i)){toast(t('lockedSt'));return}speci
 function hashStr(s){let h=1779033703;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
 function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const GC={};
-function gen(b,d,i){const ck=S.lang+b;if(!GC[ck]){const seen=new Set(),m={};for(let D=1;D<=5;D++)for(let I=0;I<npb(b);I++){let p,s=0,sig;do{p=gen1(b,D,I,s++);sig=(p.vis||JSON.stringify(p.blocks||[p.n,p.op]))+p.q}while(seen.has(sig)&&s<40);seen.add(sig);m[D+'|'+I]=p}for(let D=1;D<=5;D++){const L=[];for(let I=0;I<npb(b);I++)L.push(m[D+'|'+I]);if(L.every(x=>x.dk!==undefined)){L.sort((x,y)=>x.dk-y.dk);L.forEach((x,I)=>m[D+'|'+I]=x)}}GC[ck]=m}return Object.assign({},GC[ck][d+'|'+i])}
+function gen(b,d,i){const ck=S.lang+b;if(!GC[ck]){const seen=new Set(),m={};for(let D=1;D<=5;D++)for(let I=0;I<npb(b);I++){let p,s=0,sig;do{p=gen1(b,D,I,s++);sig=(p.vis||JSON.stringify(p.blocks||[p.n,p.op]))+p.q}while(seen.has(sig)&&s<40);seen.add(sig);m[D+'|'+I]=p}const N=npb(b),all=[];for(let D=1;D<=5;D++)for(let I=0;I<N;I++)all.push(m[D+'|'+I]);if(all.every(x=>x.dk!==undefined)){if(b==='det'){for(let D=1;D<=5;D++){const L=all.slice((D-1)*N,D*N).sort((x,y)=>x.dk-y.dk);L.forEach((x,I)=>{x.vis=x.vis.replace(/#\d+</,'#'+((D-1)*N+I+1)+'<');m[D+'|'+I]=x})}}else{all.sort((x,y)=>x.dk-y.dk);all.forEach((x,k)=>m[(1+Math.floor(k/N))+'|'+(k%N)]=x)}}GC[ck]=m}return Object.assign({},GC[ck][d+'|'+i])}
 function gen1(b,d,i,salt){const R=rng(hashStr(b+'-'+d+'-'+i+(salt?'~'+salt:''))),ri=(a,c)=>a+Math.floor(R()*(c-a+1)),T=GT();
  if(b==='det')return genDet(d,i,R,ri);if(b==='riddle')return genRiddle(d,i);if(b==='num')return genNum(d,i,R,ri,T);if(b==='seq')return genSeq(d,i,R,ri,T);if(b==='match')return genMatch(d,i,T);if(b==='space')return genSpace(d,i,R,ri,T);return genRule(d,i,R,ri,T)}
 function seqVis(arr){return `<div class="seq">${arr.slice(0,-1).map(x=>`<span>${x}</span><span class="c">,</span>`).join('')}<span class="qm">?</span></div>`}
@@ -586,7 +586,7 @@ function genSeq(d,i,R,ri,T){const K={1:['add','sub'],2:['mul','add2'],3:['gap2',
  if(kind==='altpm'){const p=ri(5,9),q=ri(1,4);a=[ri(5,15)];for(let n=1;n<6;n++)a.push(n%2?a[n-1]+p:a[n-1]-q);h=T.h_alt;ex=T.ex_alt('+'+p,'−'+q,`${a[4]} + ${p} = ${a[5]}`)}
  if(kind==='prime'){const PR=[2,3,5,7,11,13,17,19,23,29,31,37],s=ri(0,6);a=PR.slice(s,s+6);h=T.h_prime;ex=T.ex_prime(a[5])}
  if(kind==='sqp'){const n0=ri(1,4),k=ri(1,3);for(let n=0;n<6;n++)a.push((n0+n)**2+k);h=T.h_sq;ex=T.ex_sqp(k,`${n0+5}×${n0+5} + ${k}`,a[5])}
- return{type:'num',ans:a[a.length-1],dk:K.indexOf(kind)*1000+Math.min(999,a[a.length-1]),q:T.seqQ,vis:seqVis(a),hint:h,ex}}
+ return{type:'num',ans:a[a.length-1],dk:{add:10,sub:12,add2:20,mul:23,sq:30,gap2:32,m2p1:35,alt:40,altpm:42,sqp:44,fib:46,dbl:50,prime:51,cube:52,inter:55}[kind]*100+Math.min(99,a[a.length-1]/5),q:T.seqQ,vis:seqVis(a),hint:h,ex}}
 function mDesc(tok,p,T){const c=tok[p];if(c==='+'||c==='-')return T.mp('op',0,c==='-'?'−':'+');
  let a=p,e=p;while(a>0&&/\d/.test(tok[a-1]))a--;while(e<tok.length-1&&/\d/.test(tok[e+1]))e++;
  const num=tok.slice(a,e+1),j=(tok.slice(0,a).match(/\d+/g)||[]).length;return T.mp(a>tok.indexOf('=')?'ans':'num',j,num,num.length>1?e-p:null)}
@@ -681,7 +681,7 @@ en:{file:'Case file',whoLie:'Who is lying?',who:'Who is the culprit?',self:'I am
 ja:{file:'事件ファイル',whoLie:'うそをついているのは誰?',who:'犯人は誰?',self:'私は犯人ではありません。',is:x=>`${x}が犯人です。`,not:x=>`${x}は犯人ではありません。`,lie:x=>`${x}はうそをついています。`,intro:['博物館の宝石が消えました。','金庫の設計図がなくなりました。','優勝トロフィーが消えました。','画家の絵が盗まれました。'],cond:(N,m)=>`容疑者は${N}人、犯人は1人。この中で${m==='T1'?'1人だけが本当のこと':m==='L1'?'1人だけがうそ':'2人だけがうそ'}を言っています。`,hliar:'1人ずつ犯人だと仮定して、本当とうその数が条件に合うか数えよう。',exliar:(c,m,a)=>`${c}が犯人だとすると、${m==='T1'?'本当のこと':'うそ'}を言ったのは${a.join('、')}だけで条件に合います。他の人が犯人だと数が合いません。`}
 };
 function genDet(d,i,R,ri){const l=I18N[S.lang]?S.lang:'ko',D=DT[l],no=(d-1)*10+i+1,SI=[0,3,6,9];
- if(SI.includes(i)){const k=SI.indexOf(i),c=k<2?CASES[(d-1)*2+k]:CASES_B[(d-1)*2+k-2];return{type:'case',q:c.q?D.who:D.whoLie,vis:`<div class="casefile"><b>${D.file} #${no}</b>${c.s[l]}</div>`,opts:c.o.map(o=>{const [t,s]=o[l].split('|');return{t,s}}),ans:c.a,hint:c.h[l],ex:c.e[l]}}
+ if(SI.includes(i)){const k=SI.indexOf(i),c=k<2?CASES[(d-1)*2+k]:CASES_B[(d-1)*2+k-2];return{type:'case',q:c.q?D.who:D.whoLie,vis:`<div class="casefile"><b>${D.file} #${no}</b>${c.s[l]}</div>`,opts:c.o.map(o=>{const [t,s]=o[l].split('|');return{t,s}}),ans:c.a,dk:c.s[l].length+c.o.reduce((a,o)=>a+o[l].length,0),hint:c.h[l],ex:c.e[l]}}
  const N=d<=2?3:d<=4?4:5,mode=d===1||d===3?'L1':d===5?'L2':'T1',need=mode==='T1'?1:mode==='L1'?N-1:N-2,nm='ABCDE';
  const tv=(z,s,c)=>z.k==='self'?c!==s:z.k==='is'?c===z.x:z.k==='lie'?!tv(st0[z.x],z.x,c):c!==z.x;let st0;
  for(let n=0;n<5000;n++){const st=[];for(let s=0;s<N;s++){const r=R();let x;do{x=ri(0,N-1)}while(x===s);st.push(r<.2?{k:'self'}:r<.55?{k:'is',x}:(d>=4&&r>.8)?{k:'lie',x}:{k:'not',x})}
@@ -691,7 +691,7 @@ function genDet(d,i,R,ri){const l=I18N[S.lang]?S.lang:'ko',D=DT[l],no=(d-1)*10+i
   if(ok.length!==1)continue;const c=ok[0];
   const lines=st.map((z,s)=>`<div><b>${nm[s]}</b>“${z.k==='self'?D.self:z.k==='is'?D.is(nm[z.x]):z.k==='lie'?D.lie(nm[z.x]):D.not(nm[z.x])}”</div>`).join('');
   const grp=st.map((z,s)=>(tv(z,s,c)===(mode==='T1'))?nm[s]:null).filter(Boolean);
-  return{type:'case',q:D.who,vis:`<div class="casefile"><b>${D.file} #${no}</b>${D.intro[ri(0,3)]} ${D.cond(N,mode)}<div class="says">${lines}</div></div>`,opts:[...nm.slice(0,N)].map(t=>({t})),ans:c,hint:D.hliar,ex:D.exliar(nm[c],mode,grp)}}
+  return{type:'case',q:D.who,vis:`<div class="casefile"><b>${D.file} #${no}</b>${D.intro[ri(0,3)]} ${D.cond(N,mode)}<div class="says">${lines}</div></div>`,opts:[...nm.slice(0,N)].map(t=>({t})),ans:c,dk:lines.replace(/<[^>]+>/g,'').length*3+st.filter(z=>z.k==='lie'||z.k==='self').length*40,hint:D.hliar,ex:D.exliar(nm[c],mode,grp)}}
 }
 function pickCase(el,k){if(done)return;if(k===P.ans){el.classList.add('good');win()}else{el.classList.add('bad');miss()}}
 
@@ -756,7 +756,8 @@ const RID=[
 [63,{ko:'64팀이 지면 바로 탈락하는 토너먼트를 해요. 우승팀이 정해질 때까지 경기는 모두 몇 번 열릴까요?',en:'64 teams play a knockout tournament. How many games are played until a champion is decided?',ja:'64チームが負けたら終わりのトーナメントをします。優勝が決まるまで試合は全部で何回?'},{ko:'한 경기마다 한 팀이 탈락해요.',en:'Each game eliminates one team.',ja:'1試合で1チームが脱落します。'},{ko:'63팀이 탈락해야 하니 63경기예요.',en:'63 teams must lose, so 63 games.',ja:'63チームが脱落するので63試合。'}],
 [22,{ko:'하루 24시간 동안 시계의 시침과 분침은 몇 번 겹칠까요?',en:'How many times do the hour and minute hands overlap in 24 hours?',ja:'1日24時間で、時計の短針と長針は何回重なる?'},{ko:'12시간 동안 12번이 아니에요. 11시와 12시 사이를 생각해요.',en:'Not 12 times in 12 hours. Think about 11 to 12.',ja:'12時間で12回ではありません。11時から12時の間を考えよう。'},{ko:'12시간에 11번 겹쳐요. 하루에는 22번.',en:'They overlap 11 times every 12 hours: 22.',ja:'12時間で11回重なります。1日で22回。'}]
 ];
-function genRiddle(d,i){const l=I18N[S.lang]?S.lang:'ko',r=RID[(d-1)*5+i];return{type:'num',ans:r[0],par:40+10*d,q:r[1][l],vis:'<div style="font-size:56px;color:var(--cy);line-height:1">?</div>',hint:r[2][l],ex:r[3][l]}}
+const RID_ORD=[0,4,1,2,7,3,5,9,11,12,18,17,6,8,14,13,10,15,22,16,23,19,20,24,21];
+function genRiddle(d,i){const l=I18N[S.lang]?S.lang:'ko',r=RID[RID_ORD[(d-1)*5+i]];return{type:'num',ans:r[0],par:40+10*d,q:r[1][l],vis:'<div style="font-size:56px;color:var(--cy);line-height:1">?</div>',hint:r[2][l],ex:r[3][l]}}
 /* ================= number puzzles ================= */
 const pyrVis=rows=>`<div class="pyr">${rows.map(r=>`<div>${r.map(c=>`<span class="${c==='?'?'qm':''}">${c}</span>`).join('')}</div>`).join('')}</div>`;
 function genPyr(mode,R,ri,T,d){const n=mode[0]==='3'?3:4,b=[];for(let k=0;k<n;k++)b.push(ri(1,n===3?9:6));
