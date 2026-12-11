@@ -568,7 +568,7 @@ function openStage(i){if(!stOpen(curB,curD,i)){toast(t('lockedSt'));return}speci
 function hashStr(s){let h=1779033703;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
 function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const GC={};
-function gen(b,d,i){const ck=S.lang+b;if(!GC[ck]){const seen=new Set(),m={};for(let D=1;D<=5;D++)for(let I=0;I<npb(b);I++){let p,s=0,sig;do{p=gen1(b,D,I,s++);sig=(p.vis||JSON.stringify(p.blocks||[p.n,p.op]))+p.q}while(seen.has(sig)&&s<40);seen.add(sig);m[D+'|'+I]=p}GC[ck]=m}return Object.assign({},GC[ck][d+'|'+i])}
+function gen(b,d,i){const ck=S.lang+b;if(!GC[ck]){const seen=new Set(),m={};for(let D=1;D<=5;D++)for(let I=0;I<npb(b);I++){let p,s=0,sig;do{p=gen1(b,D,I,s++);sig=(p.vis||JSON.stringify(p.blocks||[p.n,p.op]))+p.q}while(seen.has(sig)&&s<40);seen.add(sig);m[D+'|'+I]=p}for(let D=1;D<=5;D++){const L=[];for(let I=0;I<npb(b);I++)L.push(m[D+'|'+I]);if(L.every(x=>x.dk!==undefined)){L.sort((x,y)=>x.dk-y.dk);L.forEach((x,I)=>m[D+'|'+I]=x)}}GC[ck]=m}return Object.assign({},GC[ck][d+'|'+i])}
 function gen1(b,d,i,salt){const R=rng(hashStr(b+'-'+d+'-'+i+(salt?'~'+salt:''))),ri=(a,c)=>a+Math.floor(R()*(c-a+1)),T=GT();
  if(b==='det')return genDet(d,i,R,ri);if(b==='riddle')return genRiddle(d,i);if(b==='num')return genNum(d,i,R,ri,T);if(b==='seq')return genSeq(d,i,R,ri,T);if(b==='match')return genMatch(d,i,T);if(b==='space')return genSpace(d,i,R,ri,T);return genRule(d,i,R,ri,T)}
 function seqVis(arr){return `<div class="seq">${arr.slice(0,-1).map(x=>`<span>${x}</span><span class="c">,</span>`).join('')}<span class="qm">?</span></div>`}
@@ -586,7 +586,7 @@ function genSeq(d,i,R,ri,T){const K={1:['add','sub'],2:['mul','add2'],3:['gap2',
  if(kind==='altpm'){const p=ri(5,9),q=ri(1,4);a=[ri(5,15)];for(let n=1;n<6;n++)a.push(n%2?a[n-1]+p:a[n-1]-q);h=T.h_alt;ex=T.ex_alt('+'+p,'−'+q,`${a[4]} + ${p} = ${a[5]}`)}
  if(kind==='prime'){const PR=[2,3,5,7,11,13,17,19,23,29,31,37],s=ri(0,6);a=PR.slice(s,s+6);h=T.h_prime;ex=T.ex_prime(a[5])}
  if(kind==='sqp'){const n0=ri(1,4),k=ri(1,3);for(let n=0;n<6;n++)a.push((n0+n)**2+k);h=T.h_sq;ex=T.ex_sqp(k,`${n0+5}×${n0+5} + ${k}`,a[5])}
- return{type:'num',ans:a[a.length-1],q:T.seqQ,vis:seqVis(a),hint:h,ex}}
+ return{type:'num',ans:a[a.length-1],dk:K.indexOf(kind)*1000+Math.min(999,a[a.length-1]),q:T.seqQ,vis:seqVis(a),hint:h,ex}}
 function mDesc(tok,p,T){const c=tok[p];if(c==='+'||c==='-')return T.mp('op',0,c==='-'?'−':'+');
  let a=p,e=p;while(a>0&&/\d/.test(tok[a-1]))a--;while(e<tok.length-1&&/\d/.test(tok[e+1]))e++;
  const num=tok.slice(a,e+1),j=(tok.slice(0,a).match(/\d+/g)||[]).length;return T.mp(a>tok.indexOf('=')?'ans':'num',j,num,num.length>1?e-p:null)}
@@ -612,10 +612,10 @@ function genNet(pool,hard,R,ri,T){let cells=pool[ri(0,pool.length-1)].map(c=>c.s
  const others=shuffle([0,1,2,3,4,5].filter(j=>j!==tgt&&j!==opp),R).slice(0,3);const opts=shuffle([opp,...others],R).map(j=>syms[j][0]);
  const s=44,W=Math.max(...cells.map(c=>c[0]))+1,H=Math.max(...cells.map(c=>c[1]))+1;
  const svg=`<svg viewBox="0 0 ${W*s+8} ${H*s+8}" width="${Math.min(300,(W*s+8)*1.15)}" style="max-width:100%"><g filter="url(#chalkf)">${cells.map(([x,y],j)=>`<rect x="${4+x*s}" y="${4+y*s}" width="${s}" height="${s}" fill="rgba(255,255,255,.04)" stroke="#f5f2e8" stroke-width="2.4"/><g transform="translate(${4+x*s+s/2-13},${4+y*s+s/2-13}) scale(1.08)" fill="${syms[j][1]}">${SHP[syms[j][0]]}</g>`).join('')}</g></svg>`;
- const tg=ico(syms[tgt][0],26);return{type:'choice',opts,ans:syms[opp][0],q:T.netQ(tg),vis:svg,hint:hard?T.h_net2(tg):T.h_net1,ex:T.ex_net(tg,ico(syms[opp][0],22))}}
+ const tg=ico(syms[tgt][0],26);return{type:'choice',opts,ans:syms[opp][0],dk:hard?450:250,q:T.netQ(tg),vis:svg,hint:hard?T.h_net2(tg):T.h_net1,ex:T.ex_net(tg,ico(syms[opp][0],22))}}
 function genBlocks(n,maxH,minSum,fill,R,ri,T){let H;do{H=[];for(let r=0;r<n;r++){H.push([]);for(let c=0;c<n;c++)H[r].push(ri(fill?1:0,maxH))}}while(H.flat().reduce((a,b)=>a+b,0)<minSum||(fill&&H.flat().reduce((a,b)=>a+b,0)>=27));
  const sum=H.flat().reduce((a,b)=>a+b,0),lst=H.flat().filter(x=>x).join(' + ');
- return fill?{type:'num',ans:27-sum,q:T.fillQ,blocks:H,hint:T.h_fill,ex:T.ex_fill(sum,27-sum)}:{type:'num',ans:sum,q:T.blocksQ,blocks:H,hint:T.h_blocks,ex:T.ex_blocks(lst,sum)}}
+ return fill?{type:'num',ans:27-sum,dk:600+sum,q:T.fillQ,blocks:H,hint:T.h_fill,ex:T.ex_fill(sum,27-sum)}:{type:'num',ans:sum,dk:sum*10,q:T.blocksQ,blocks:H,hint:T.h_blocks,ex:T.ex_blocks(lst,sum)}}
 function genSpace(d,i,R,ri,T){const j=i%5;
  if(d>=2&&i>=5&&j%2===0)return genDice(d,R,ri,T);
  if(d===1)return genBlocks(2,2,3,0,R,ri,T);
@@ -627,14 +627,14 @@ const RULES={'+':[(a,b)=>a+b,'A + B = C'],'×':[(a,b)=>a*b,'A × B = C'],'2s':[(
 function genGrid(rule,askB,R,ri,T){const [f,txt]=RULES[rule];const rows=[];const used=new Set();while(rows.length<3){const a=ri(2,9),b=ri(2,9);if(used.has(a+','+b))continue;used.add(a+','+b);rows.push([a,b,f(a,b)])}
  const last=rows[2],ans=askB?last[1]:last[2];const cells=rows.map((r,ri_)=>r.map((v,ci)=>ri_===2&&ci===(askB?1:2)?'<td class="qm">?</td>':`<td>${v}</td>`).join(''));
  const eq=txt.split('A').join(last[0]).split('B').join(last[1]).split('C').join(last[2]);
- return{type:'num',ans,q:T.gridQ,vis:`<table class="grid3">${cells.map(c=>`<tr>${c}</tr>`).join('')}</table>`,hint:T.h_row,ex:T.ex_rule(txt,eq)}}
+ return{type:'num',ans,dk:{'+':1,'×':3,'m1':4,'p1':4,'2s':5,'sq':6,'apb':7}[rule]*100+(askB?50:0)+Math.min(49,ans/4),q:T.gridQ,vis:`<table class="grid3">${cells.map(c=>`<tr>${c}</tr>`).join('')}</table>`,hint:T.h_row,ex:T.ex_rule(txt,eq)}}
 const sh={t:'<span class="tri">△</span>',c:'<span class="cir">○</span>',s:'<span class="sq">□</span>',d:'<span class="dia">◇</span>'};
 const rep=(x,n)=>Array(n).fill(sh[x]).join(' ');
 function genBal(lv,R,ri,T){let rows=[],ans,chain,lhsTxt;
  if(lv===1){const k=ri(2,4),n=ri(2,4);rows=[`${sh.t} = ${rep('c',k)}`];ans=n*k;lhsTxt=`${'△'.repeat(n)}`;rows.push(`${rep('t',n)} = <span class="qmk">?</span> ${sh.c}`);chain=`△ = ${k}○ → ${n}△ = ${ans}○`}
  else if(lv===2){const k=ri(2,4),m=ri(1,3),n=ri(2,4);rows=[`${sh.t} = ${rep('c',k)}`,`${sh.s} = ${sh.t} + ${rep('c',m)}`,`${rep('s',n)} = <span class="qmk">?</span> ${sh.c}`];ans=n*(k+m);lhsTxt='□'.repeat(n);chain=`△ = ${k}○, □ = ${k+m}○ → ${n}□ = ${ans}○`}
  else{const k=ri(2,3),m=ri(1,3),n=ri(1,3);const sq=k+m,di=sq+k;rows=[`${sh.t} = ${rep('c',k)}`,`${sh.s} = ${sh.t} + ${rep('c',m)}`,`${sh.d} = ${sh.s} + ${sh.t}`,`${rep('d',n)} + ${sh.s} = <span class="qmk">?</span> ${sh.c}`];ans=n*di+sq;lhsTxt=`${'◇'.repeat(n)}□`;chain=`△ = ${k}○, □ = ${sq}○, ◇ = ${di}○ → ${n}◇ + □ = ${ans}○`}
- return{type:'num',ans,q:T.balQ(lhsTxt),vis:`<div class="eqs">${rows.map(r=>`<div>${r}</div>`).join('')}</div>`,hint:T.h_bal,ex:T.ex_bal(chain)}}
+ return{type:'num',ans,dk:lv*200+ans,q:T.balQ(lhsTxt),vis:`<div class="eqs">${rows.map(r=>`<div>${r}</div>`).join('')}</div>`,hint:T.h_bal,ex:T.ex_bal(chain)}}
 function genRule(d,i,R,ri,T){const j=i%5,ev=i%2===0,hi=i>=5;
  if(d===1)return ev?genBal(1,R,ri,T):genGrid('+',hi?1:0,R,ri,T);
  if(d===2)return ev?genGrid(hi?'×':'+',1,R,ri,T):genBal(2,R,ri,T);
@@ -766,7 +766,7 @@ function genPyr(mode,R,ri,T,d){const n=mode[0]==='3'?3:4,b=[];for(let k=0;k<n;k+
  if(mode==='3mid'){show[0][0]=rows[0][0];show[L][0]=b[0];show[L][2]=b[2];show[L][1]='?';ans=b[1]}
  if(mode==='4c'){show[0][0]=rows[0][0];[0,1,3].forEach(k=>show[L][k]=b[k]);show[L][2]='?';ans=b[2]}
  if(mode==='4r2'){show[0][0]=rows[0][0];show[2][0]=rows[2][0];show[2][2]=rows[2][2];show[2][1]='?';ans=rows[2][1]}
- return{type:'num',ans,par:30+12*d,tip:'pyr',q:T.pyrQ,vis:pyrVis(show),hint:mode.endsWith('top')?T.h_pyr:T.h_pyr2,ex:T.ex_pyr(rows.map(r=>r.join(', ')).join(' / '),ans)}}
+ return{type:'num',ans,dk:{'3top':100,'3mid':250,'4top':300,'4c':450,'4r2':600}[mode]+Math.min(99,ans),par:30+12*d,tip:'pyr',q:T.pyrQ,vis:pyrVis(show),hint:mode.endsWith('top')?T.h_pyr:T.h_pyr2,ex:T.ex_pyr(rows.map(r=>r.join(', ')).join(' / '),ans)}}
 function genMagic(mode,R,ri,T,d){let m=[[8,1,6],[3,5,7],[4,9,2]];const k=ri(0,mode===1?3:9),rot=ri(0,3),fl=ri(0,1);
  for(let r=0;r<rot;r++)m=m[0].map((_,c)=>m.map(row=>row[c]).reverse());if(fl)m=m.map(r=>r.slice().reverse());m=m.map(r=>r.map(v=>v+k));
  const show=[['','',''],['','',''],['','','']];let q;
@@ -774,13 +774,13 @@ function genMagic(mode,R,ri,T,d){let m=[[8,1,6],[3,5,7],[4,9,2]];const k=ri(0,mo
  if(mode===2){[0,1,2].forEach(c=>show[0][c]=m[0][c]);show[1][1]=m[1][1];q=[2,0]}
  if(mode===3){show[0][0]=m[0][0];show[0][1]=m[0][1];show[1][1]=m[1][1];show[2][1]=m[2][1];q=[2,2]}
  show[q[0]][q[1]]='?';const a=m[q[0]][q[1]];
- return{type:'num',ans:a,par:30+12*d,tip:'magic',q:T.magicQ,vis:`<table class="grid3">${show.map(r=>`<tr>${r.map(c=>`<td class="${c==='?'?'qm':''}">${c}</td>`).join('')}</tr>`).join('')}</table>`,hint:mode===1?T.h_magic:T.h_magic2,ex:T.ex_magic(15+3*k,a)}}
+ return{type:'num',ans:a,dk:[0,150,400,550][mode]+k*5,par:30+12*d,tip:'magic',q:T.magicQ,vis:`<table class="grid3">${show.map(r=>`<tr>${r.map(c=>`<td class="${c==='?'?'qm':''}">${c}</td>`).join('')}</tr>`).join('')}</table>`,hint:mode===1?T.h_magic:T.h_magic2,ex:T.ex_magic(15+3*k,a)}}
 function evalOps(ns,ops){const v=[ns[0]],o=[];ops.forEach((op,k)=>{if(op==='×')v[v.length-1]*=ns[k+1];else{o.push(op);v.push(ns[k+1])}});let r=v[0];o.forEach((op,k)=>r=op==='+'?r+v[k+1]:r-v[k+1]);return r}
 function genOps(n,R,ri,T,d){const O=['+','−','×'],all=[];const rec=p=>{if(p.length===n-1){all.push(p);return}O.forEach(x=>rec(p.concat(x)))};rec([]);
  for(let t=0;t<2000;t++){const ns=[];for(let k=0;k<n;k++)ns.push(ri(2,9));const ops=all[ri(0,all.length-1)],res=evalOps(ns,ops);if(res<0||!ops.includes('×')&&t<1000)continue;
   if(all.filter(p=>evalOps(ns,p)===res).length!==1)continue;
   const opts=shuffle([ops,...shuffle(all.filter(p=>p!==ops),R).slice(0,3)],R);
-  return{type:'case',cols:2,tip:'ops',par:35+12*d,q:T.opsQ,vis:`<div class="eqs">${ns.map((v,k)=>v+(k<n-1?' <span class="qmk">□</span> ':'')).join('')} = ${res}</div>`,opts:opts.map(p=>({t:p.join('  ')})),ans:opts.indexOf(ops),hint:T.h_ops,ex:T.ex_ops(ns.map((v,k)=>v+(k<n-1?' '+ops[k]+' ':'')).join('')+' = '+res)}}}
+  return{type:'case',cols:2,tip:'ops',dk:n===3?350:650,par:35+12*d,q:T.opsQ,vis:`<div class="eqs">${ns.map((v,k)=>v+(k<n-1?' <span class="qmk">□</span> ':'')).join('')} = ${res}</div>`,opts:opts.map(p=>({t:p.join('  ')})),ans:opts.indexOf(ops),hint:T.h_ops,ex:T.ex_ops(ns.map((v,k)=>v+(k<n-1?' '+ops[k]+' ':'')).join('')+' = '+res)}}}
 function genNum(d,i,R,ri,T){const j=i%5;
  if(d===1)return j%2?genMagic(1,R,ri,T,d):genPyr('3top',R,ri,T,d);
  if(d===2)return j%2?genMagic(1,R,ri,T,d):genPyr('3mid',R,ri,T,d);
@@ -788,7 +788,7 @@ function genNum(d,i,R,ri,T){const j=i%5;
  if(d===4)return j%2?genMagic(2,R,ri,T,d):j===2?genOps(3,R,ri,T,d):genPyr('4c',R,ri,T,d);
  return j===0?genPyr('4r2',R,ri,T,d):j%2?genMagic(3,R,ri,T,d):genOps(4,R,ri,T,d)}
 function genDice(d,R,ri,T){const n=ri(d,d+1),k=ri(1,6),s=38;let g='';for(let m=0;m<n;m++)g+=`<rect x="4" y="${26+m*s}" width="${s}" height="${s}" rx="7" fill="${m?'rgba(255,255,255,.06)':'rgba(255,226,122,.2)'}" stroke="#f5f2e8" stroke-width="2.2"/>`;
- return{type:'num',ans:7*n-k,par:30+10*d,tip:'dice',q:T.diceQ(n,k),vis:`<svg viewBox="0 0 ${s+8} ${n*s+32}" height="${Math.min(220,n*s+32)}">${g}<text x="${4+s/2}" y="${26+s/2+9}" text-anchor="middle" font-size="26" fill="#ffe27a">${k}</text></svg>`,hint:T.h_dice,ex:T.ex_dice(n,k,7*n-k)}}
+ return{type:'num',ans:7*n-k,dk:300+n*40,par:30+10*d,tip:'dice',q:T.diceQ(n,k),vis:`<svg viewBox="0 0 ${s+8} ${n*s+32}" height="${Math.min(220,n*s+32)}">${g}<text x="${4+s/2}" y="${26+s/2+9}" text-anchor="middle" font-size="26" fill="#ffe27a">${k}</text></svg>`,hint:T.h_dice,ex:T.ex_dice(n,k,7*n-k)}}
 
 /* ================= play ================= */
 let resT=null,P=null,sec=0,tick=null,hints=0,revealedF=false,hl=false,tut=false,wrong=0,typed='',move=null,done=false;
